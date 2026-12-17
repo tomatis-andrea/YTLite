@@ -129,8 +129,15 @@ jobs:
           fi
 
       - name: Download and validate IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPA_SRC: ${{ inputs.ipa_url }}
         run: |
-          wget "${{ inputs.ipa_url }}" --no-verbose --tries=3 --retry-connrefused -O youtube.ipa
+          if [[ "$IPA_SRC" =~ ^gh-asset:([0-9]+)$ ]]; then
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/${BASH_REMATCH[1]}" > youtube.ipa
+          else
+            wget "$IPA_SRC" --no-verbose --tries=3 --retry-connrefused -O youtube.ipa
+          fi
           file_type=$(file --mime-type -b youtube.ipa)
           if [[ "$file_type" != "application/x-ios-app" && "$file_type" != "application/zip" ]]; then
             echo "::error::Validation failed: The downloaded file is not a valid IPA. Detected type: $file_type."
